@@ -18,6 +18,7 @@ grep -v -f problem_rxns_with_mappings.txt all_mapping.txt > all_mapping_few_prob
 cat all_mapping_few_problem.txt | sed 's/[^:]*://; s/#.*://; s/#.*//' | sort -u | grep -v -f correct_atom_pairs.txt | sed 's/^\(.\)/\1.*/' > problem_atom_pairs.txt
 grep -f problem_atom_pairs.txt all_mapping_few_problem.txt | cut -f1 -d" " | sort -u > problem_rxns_with_pair_issues.txt 
 grep -v -f problem_rxns_with_pair_issues.txt all_mapping_few_problem.txt > all_mapping_no_problem.txt
+cut -d' ' -f1 all_mapping_no_problem.txt | sort -u > rxns_no_problems.txt
 
 #cat all_mapping_no_problem.txt | cut -f1 -d" " | sort -u | wc -l
 
