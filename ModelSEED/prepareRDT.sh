@@ -29,7 +29,7 @@ sed 's/ + /./g; s/ <=> />>/; s/ -->/>>/; s/<==>/>>/; s/ //g; s/[.][.]*/./g; s/[.
 done
 
 # statistics
-grep cpd generated/rxn_table_*.smiles.txt | sed 's/cpd/\ncpd/g' | grep '^cpd' | sed 's/\(^........\).*$/\1/' | sort -u > compounds_without_SMILE.txt
+grep cpd generated/rxn_table_*.smiles.txt | sed 's/cpd/\ncpd/g' | grep '^cpd' | sed 's/\(^........\).*$/\1/' | sort -u > compounds_without_structure.txt
 grep  cpd generated/rxn_table_*.smiles.txt | cut -f1 | sed 's/.*://' > rxns_with_cpds_without_structure.txt
 
 # combining the individual files into generated/rxn_table.smiles.txt and generated/rxn_table_flat.txt
