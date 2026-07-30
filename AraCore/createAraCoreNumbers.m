@@ -150,11 +150,13 @@ last_met_throughput = abs(model.S)*abs(solution.v);
 
 mets_no_cmp = extractBefore(string(model.mets),"[");
 
-simFluxesPerHour = solution.v*2; %scale it to 6mgdw/gdw*h growth and scale to umol/gdw*h fluxes
-logsPerHour = 1;
-stepsPerHour = 100000;
+% biomass is around 570000 g/mol, opt biomass flux around 0.005
+% 0.005 umol/gdw*h  * 570000 g/mol = 2850 ug/gdw*h
+simFluxesPerHour = solution.v*2; %scale it to ~ 6mgdw/gdw*h growth and scale to umol/gdw*h fluxes
+logsPerHour = 12;
+stepsPerHour = 10000;
 simFluxes = simFluxesPerHour/logsPerHour;
-simDurationHours = 200;
+simDurationHours = 15;
 %necessary simFluxes = simFluxes/12; %per 5min. instead of 1h
 
 met_pools = 0.011*ones(length(model.mets),1); %default: 11nmol/gdw, for umol/gdw*h fluxes
@@ -214,6 +216,42 @@ met_pools2(met_pools2<0.011) = 0.011;
 
 [history_ratio2, hist2_N14, hist2_N15] = simMFA(model, simFluxes2, history_length, atom_names, atom_map_rxns, ...
     atom_map_mapping, N15_feed_rxn_ids, N15_feed_atoms, met_pools2, stepsPerHour/logsPerHour, model_bio2_rxn_index);
+
+plotcolor = [ "m"; "#C0C0C0"; "c"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0";
+            "g"; "b"; "c"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0";
+            "#C0C0C0"; "#C0C0C0"; "r"; "r"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0";
+            "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"];
+
+% this is the same order as the aa_atoms
+plotstyle = [ "-"; "-"; "-"; "-"; "-"; "-";
+            "-"; "-"; "--"; "-"; "-"; "-"; "-"; "-";
+            "-"; "-"; "-"; "-."; "-"; "-"; "-"; "-";
+            "-"; "-"; "-"; "-"; "-"; "-"; "-"];
+
+% this defines the order, in which the atoms' enrichments are plotted
+% note: the last 7 are the ones with the most significant difference
+% between aracore and modelseed
+plotindices = [ 10; 11; 12; 13; 14; 15; 16; 4; 5; 6; 
+            19; 20; 21; 22; 23; 24; 25; 26; 27; 28; 29;
+            2; 1; 3; 7; 8; 9; 17; 18];
+
+x_values = (0:180)/12;
+figure;
+hold on
+for index=1:(length(aa_atoms)-8)
+plot(x_values,history_ratio2_aa(plotindices(index),1:181), 'Color', plotcolor(plotindices(index)), 'LineStyle', plotstyle(plotindices(index)));
+end
+plots = [];
+for index=(length(aa_atoms)-7):length(aa_atoms)
+plots(end+1) = plot(x_values,history_ratio2_aa(plotindices(index),1:181), 'Color', plotcolor(plotindices(index)), 'LineStyle', plotstyle(plotindices(index)), ...
+    'LineWidth',2);
+end
+hold off
+ylabel('Ratio of 15N for atom pools');
+xlabel('Time after source switch [hours]');
+lgd_entries = ["other AA"; aa_atoms(plotindices((length(aa_atoms)-6):end))];
+lgd = legend(plots, lgd_entries);
+
 
 
 example_atoms=[311,298,641,284];
@@ -309,7 +347,7 @@ figure;
 hold on
 for index=1:5
     scatter(52:length(sorted_aa_idx), history_ratio(pools_sorted_indices(sorted_aa_idx(52:end)),indices(index)), 150, 'x', 'MarkerEdgeColor',colors(index,:));
-    scatter(52:length(sorted_aa_idx), history_ratio2(pools_sorted_indices(sorted_aa_idx(52:end)),indices(index)), 150, 'o', 'MarkerEdgeColor',colors(index,:));
+    %scatter(52:length(sorted_aa_idx), history_ratio2(pools_sorted_indices(sorted_aa_idx(52:end)),indices(index)), 150, 'o', 'MarkerEdgeColor',colors(index,:));
 end
 hold off
 xlim([51 length(sorted_aa_idx)+1])
@@ -379,24 +417,49 @@ plotspecs = [ "-r"; "-r"; "-g"; "-.r"; "-.y"; "-.g";
             "-r"; "-r"; "--g"; "--g"; "--y"; "--y"; "--b"; "--b";
             "--m"; "--m"; "--m"; "--k"; "--k"; "--k"; "--k"];
 
-plotindices = [ 1; 2; 10; 11; 12; 13; 14; 15; 16; 
-            3; 4; 5; 6; 7; 8; 9; 17; 18; 19; 20;
-            21; 22; 23; 24; 25; 26; 27; 28; 29 ];
+plotcolor = [ "#C0C0C0"; "k"; "c"; "b"; "y"; "r";
+            "g"; "b"; "c"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0";
+            "#C0C0C0"; "#C0C0C0"; "r"; "r"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0";
+            "m"; "m"; "m"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"; "#C0C0C0"];
+
+plotstyle = [ "-"; "-"; "-"; "-"; "-"; "-";
+            "-"; "-."; "-"; "-"; "-"; "-"; "-"; "-";
+            "-"; "-"; "-"; "-."; "-"; "-"; "-"; "-";
+            "-"; "-."; "--"; "-"; "-"; "-"; "-"];
+
+plotindices = [ 1; 2; 10; 11; 12; 13; 
+            14; 15; 16; 3; 4; 5; 6; 7; 
+            8; 9; 17; 18; 19; 20; 21; 22;
+            23; 24; 25; 26; 27; 28; 29 ];
         
 
-
-x_values = (0:200);
+modelseed_history_ratio_aa = history_ratio_aa(:,1:181);
+x_values = (0:180)/12;
 figure;
 hold on
 for index=1:length(aa_atoms)
-plot(x_values,history_ratio_aa(plotindices(index),:), plotspecs(plotindices(index)));
+plot(x_values,history_ratio_aa(plotindices(index),:), 'Color', plotcolor(plotindices(index)), 'LineStyle', plotstyle(plotindices(index)));
 end
 hold off
 ylabel('Ratio of 15N for atom pools');
 xlabel('Time after source switch [hours]');
 legend(aa_atoms(plotindices));
 
-x_values = (0:200);
+x_values = (0:180)/12;
+figure;
+hold on
+for index=1:length(aa_atoms)
+plot(x_values,modelseed_history_ratio_aa(plotindices(index),:)-aracore_history_ratio_aa(plotindices(index),:), ...
+    'Color', plotcolor(plotindices(index)), 'LineStyle', plotstyle(plotindices(index)));
+end
+hold off
+ylabel({'Difference of 15N Ratio for atom pools'; 'between Athaliana-TAIR10 and AraCore'});
+xlabel('Time after source switch [hours]');
+lgd = legend(aa_atoms(plotindices));
+lgd.NumColumns = 2;
+
+
+x_values = (0:180/12);
 figure;
 hold on
 for index=1:length(aa_atoms)
@@ -430,7 +493,7 @@ ylabel('Difference of 15N Ratio for atom pools compared to Arg:N#1');
 xlabel('Time after source switch [hours]');
 legend(aa_atoms(plotindices));
 
-x_values = (0:200);
+x_values = (0:180);
 figure;
 hold on
 for index=1:length(aa_atoms)
@@ -441,6 +504,27 @@ ylabel({'Difference of 15N Ratio for atom pools'; 'between N-limited and optimal
 xlabel('Time after source switch [hours]');
 lgd = legend(aa_atoms(plotindices));
 lgd.NumColumns = 2;
+
+x_values = (0:180)/12;
+figure;
+hold on
+for index=1:(length(aa_atoms)-8)
+plot(x_values,history_ratio2_aa(plotindices(index),1:181)-history_ratio_aa(plotindices(index),1:181), 'Color', plotcolor(plotindices(index)), 'LineStyle', plotstyle(plotindices(index)));
+end
+plots = [];
+for index=(length(aa_atoms)-7):length(aa_atoms)
+plots(end+1) = plot(x_values,history_ratio2_aa(plotindices(index),1:181)-history_ratio_aa(plotindices(index),1:181), 'Color', plotcolor(plotindices(index)), 'LineStyle', plotstyle(plotindices(index)), ...
+    'LineWidth',2);
+end
+hold off
+ylabel({'Difference of 15N Ratio for atom pools'; 'between N-limited and optimal biomass'});
+xlabel('Time after source switch [hours]');
+lgd_entries = ["other AA"; aa_atoms(plotindices((length(aa_atoms)-6):end))];
+lgd = legend(plots, lgd_entries);
+
+
+
+
 
 x_values = (1:200);
 figure;
