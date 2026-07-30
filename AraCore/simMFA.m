@@ -111,7 +111,7 @@ for history_step = 1:history_length
             elseif sum((N14_atoms + N14_atom_change) < 0) || sum((N15_atoms + N15_atom_change) < 0)
                 do_repeat = true;
             elseif  sum(abs(N14_atoms+N14_atom_change+N15_atoms+ N15_atom_change-history_N14(:,1)) > 1E-5) > 0
-                find(abs(N14_atoms+N15_atoms-history_N14(:,1)) > 1E-5)
+                find(abs(N14_atoms+N14_atom_change+N15_atoms+N15_atom_change-history_N14(:,1)) > 1E-5)
                 do_repeat = true;
             else
                 N14_atoms = N14_atoms + N14_atom_change;
