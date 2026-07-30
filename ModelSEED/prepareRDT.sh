@@ -1,9 +1,9 @@
 #!/bin/sh
 #Prerequisites: We need to have the relevant files from ModelSEED: Unique_ModelSEED_Structures.txt and reaction_xx.tsv (00 to 60)
 # https://github.com/ModelSEED/ModelSEEDDatabase/blob/dev/Biochemistry/Structures/Unique_ModelSEED_Structures.txt
-#curl 'https://raw.githubusercontent.com/ModelSEED/ModelSEEDDatabase/refs/heads/master/Biochemistry/Structures/Unique_ModelSEED_Structures.txt' -oUnique_ModelSEED_Structures.txt
+curl 'https://raw.githubusercontent.com/ModelSEED/ModelSEEDDatabase/refs/heads/master/Biochemistry/Structures/Unique_ModelSEED_Structures.txt' -oUnique_ModelSEED_Structures.txt
 # and https://github.com/ModelSEED/ModelSEEDDatabase/blob/dev/Biochemistry/reaction_xx.tsv  (00 to 60)
-#for rn in $(seq -f%02.0f 0 60); do curl "https://raw.githubusercontent.com/ModelSEED/ModelSEEDDatabase/refs/heads/dev/Biochemistry/reaction_${rn}.tsv" -oreaction_${rn}.tsv; done
+for rn in $(seq -f%02.0f 0 60); do curl "https://raw.githubusercontent.com/ModelSEED/ModelSEEDDatabase/refs/heads/dev/Biochemistry/reaction_${rn}.tsv" -oreaction_${rn}.tsv; done
 
 #Step one: create files containing pairs of id,smiles and id,inchikey 
 cat Unique_ModelSEED_Structures.txt | grep SMILE | cut -f1,6 > species_id_smiles.txt
