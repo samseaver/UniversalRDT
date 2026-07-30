@@ -7,7 +7,17 @@ for rn in $(seq -f%02.0f 0 60); do curl "https://raw.githubusercontent.com/Model
 
 #Step one: create files containing pairs of id,smiles and id,inchikey 
 cat Unique_ModelSEED_Structures.txt | grep SMILE | cut -f1,6 > species_id_smiles.txt
-cat Unique_ModelSEED_Structures.txt | grep InChIKey | cut -f1,6 > species_id_inchikey.txt
+# unfortunately, the inchikey from the database is not identical with the one calculated by obabel in all cases ...
+#cat Unique_ModelSEED_Structures.txt | grep InChIKey | cut -f1,6 > species_id_inchikey.txt
+echo -n > species_id_inchikey.txt;
+while IFS= read -r line
+do
+species_id=$( echo "$line" | cut -f 1);
+smiles=$( echo "$line" | cut -f 2);
+echo -n -e "$species_id\t" >> species_id_inchikey.txt
+obabel -o inchikey -:"$smiles" >> species_id_inchikey.txt
+done < species_id_smiles.txt
+
 
 #Step two create the scripts, which replace species id with smiles in reaction formulas
 mkdir -p generated
