@@ -17,7 +17,9 @@ smiles=$( echo "$line" | cut -f 2);
 echo -n -e "$species_id\t" >> species_id_inchikey.txt
 obabel -o inchikey -:"$smiles" >> species_id_inchikey.txt
 done < species_id_smiles.txt
+sed -i 's/\tcpd/\tno_inchikey\ncpd/g' species_id_inchikey.txt
 
+echo "InCHIKey calculation done."
 
 #Step two create the scripts, which replace species id with smiles in reaction formulas
 mkdir -p generated
