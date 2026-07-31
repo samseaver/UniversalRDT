@@ -6,7 +6,13 @@
 # rdt4.0.pom.xml.diff
 # then run mvn clean install
 # adapt to the correct path
-rdt_path=~/Downloads/ReactionDecoder-4.0.0/target/rdt-4.0.0-jar-with-dependencies.jar
+rdt_path=/path/to/ReactionDecoder-4.0.0/target/rdt-4.0.0-jar-with-dependencies.jar
+if [ ! -f $rdt_path ]
+then
+echo "rdt_path is set to '${rdt_path}', which does not exist. Please adapt run_rdt.sh."
+exit
+fi
+
 
 # furthermore, obabel needs to be installed
 
