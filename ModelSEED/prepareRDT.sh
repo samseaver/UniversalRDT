@@ -1,30 +1,31 @@
 #!/bin/sh
 #Prerequisites: We need to have the relevant files from ModelSEED: Unique_ModelSEED_Structures.txt and reaction_xx.tsv (00 to 60)
 # https://github.com/ModelSEED/ModelSEEDDatabase/blob/dev/Biochemistry/Structures/Unique_ModelSEED_Structures.txt
-curl 'https://raw.githubusercontent.com/ModelSEED/ModelSEEDDatabase/refs/heads/master/Biochemistry/Structures/Unique_ModelSEED_Structures.txt' -oUnique_ModelSEED_Structures.txt
+mkdir -p download
+curl 'https://raw.githubusercontent.com/ModelSEED/ModelSEEDDatabase/refs/heads/master/Biochemistry/Structures/Unique_ModelSEED_Structures.txt' -odownload/Unique_ModelSEED_Structures.txt
 # and https://github.com/ModelSEED/ModelSEEDDatabase/blob/dev/Biochemistry/reaction_xx.tsv  (00 to 60)
-for rn in $(seq -f%02.0f 0 60); do curl "https://raw.githubusercontent.com/ModelSEED/ModelSEEDDatabase/refs/heads/dev/Biochemistry/reaction_${rn}.tsv" -oreaction_${rn}.tsv; done
+for rn in $(seq -f%02.0f 0 60); do curl "https://raw.githubusercontent.com/ModelSEED/ModelSEEDDatabase/refs/heads/dev/Biochemistry/reaction_${rn}.tsv" -odownload/reaction_${rn}.tsv; done
 
 #Step one: create files containing pairs of id,smiles and id,inchikey 
-cat Unique_ModelSEED_Structures.txt | grep SMILE | cut -f1,6 > species_id_smiles.txt
+cat download/Unique_ModelSEED_Structures.txt | grep SMILE | cut -f1,6 > results/species_id_smiles.txt
 # unfortunately, the inchikey from the database is not identical with the one calculated by obabel in all cases ...
-#cat Unique_ModelSEED_Structures.txt | grep InChIKey | cut -f1,6 > species_id_inchikey.txt
-echo -n > species_id_inchikey.txt;
+#cat Unique_ModelSEED_Structures.txt | grep InChIKey | cut -f1,6 > results/species_id_inchikey.txt
+echo -n > results/species_id_inchikey.txt;
 while IFS= read -r line
 do
 species_id=$( echo "$line" | cut -f 1);
 smiles=$( echo "$line" | cut -f 2);
-echo -n -e "$species_id\t" >> species_id_inchikey.txt
-obabel -o inchikey -:"$smiles" >> species_id_inchikey.txt
-done < species_id_smiles.txt
-sed -i 's/\tcpd/\tno_inchikey\ncpd/g' species_id_inchikey.txt
+echo -n -e "$species_id\t" >> results/species_id_inchikey.txt
+obabel -o inchikey -:"$smiles" >> results/species_id_inchikey.txt
+done < results/species_id_smiles.txt
+sed -i 's/\tcpd/\tno_inchikey\ncpd/g' results/species_id_inchikey.txt
 
 echo "InCHIKey calculation done."
 
 #Step two create the scripts, which replace species id with smiles in reaction formulas
 mkdir -p generated
 # first version: one sed call per species, all piped together - may be critical on some systems because of limits on fork numbers
-echo '#!/bin/sh' > generated/replace_cpd_with_smiles.0.sh; cat species_id_smiles.txt | sed "s/\([\]\)/\1\1/g; s/^/sed 's\!/; s/\t/ \!/; s/$/ \!g' |\\\/; " | head -c -3  >> generated/replace_cpd_with_smiles.0.sh
+echo '#!/bin/sh' > generated/replace_cpd_with_smiles.0.sh; cat results/species_id_smiles.txt | sed "s/\([\]\)/\1\1/g; s/^/sed 's\!/; s/\t/ \!/; s/$/ \!g' |\\\/; " | head -c -3  >> generated/replace_cpd_with_smiles.0.sh
 # transform to second version: one big sed command: too many sed arguments if too many species exist (as in ModelSEED)
 cat generated/replace_cpd_with_smiles.0.sh | tr '\n' ' ' | sed "s%#\!/bin/sh%%; s/' |[\] sed '/; /g" > generated/replace_cpd_with_smiles.1.sh
 # final version: one sed call per 100 species, piped together
@@ -35,7 +36,7 @@ cat generated/replace_cpd_with_smiles.1.sh | sed "s/\(s\!cpd...00\)/'\n sed '\1/
 for rn in $(seq -f%02.0f 0 60)
 do
 # iteratively resolving multiples in reaction formulas: 9->8, 8->7 If formulas with >9 molecules of the same species occur, this has to be extended
-cut -f1,4 reaction_${rn}.tsv | sed 's/(9) \([^[]*\)\[/\1 + (8) \1[/g; s/(8) \([^[]*\)\[/\1 + (7) \1[/g; s/(7) \([^[]*\)\[/\1 + (6) \1[/g; s/(6) \([^[]*\)\[/\1 + (5) \1[/g; s/(5) \([^[]*\)\[/\1 + (4) \1[/g; s/(4) \([^[]*\)\[/\1 + (3) \1[/g; s/(3) \([^[]*\)\[/\1 + (2) \1[/g; s/(2) \([^[]*\)\[/\1 + (1) \1[/g; s/(1) \([^[]*\)\[/\1[/g; s/\[[^\[]*\]//g; s/$/ /' > generated/rxn_table_flat_${rn}.txt
+cut -f1,4 download/reaction_${rn}.tsv | sed 's/(9) \([^[]*\)\[/\1 + (8) \1[/g; s/(8) \([^[]*\)\[/\1 + (7) \1[/g; s/(7) \([^[]*\)\[/\1 + (6) \1[/g; s/(6) \([^[]*\)\[/\1 + (5) \1[/g; s/(5) \([^[]*\)\[/\1 + (4) \1[/g; s/(4) \([^[]*\)\[/\1 + (3) \1[/g; s/(3) \([^[]*\)\[/\1 + (2) \1[/g; s/(2) \([^[]*\)\[/\1 + (1) \1[/g; s/(1) \([^[]*\)\[/\1[/g; s/\[[^\[]*\]//g; s/$/ /' > generated/rxn_table_flat_${rn}.txt
 cat generated/rxn_table_flat_${rn}.txt | sh generated/replace_cpd_with_smiles.sh | \
 sed 's/ + /./g; s/ <=> />>/; s/ -->/>>/; s/<==>/>>/; s/ //g; s/[.][.]*/./g; s/[.]>>/>>/; s/>>[.]/>>/; s/[.]$//' | grep '>>' > generated/rxn_table_${rn}.smiles.txt
 done
@@ -64,7 +65,7 @@ sed 's/>.*$//' reaction_intermediates/$rxn_id/rxn.flat_species | tr '+' '\n' | s
 sed 's/^.*>//' reaction_intermediates/$rxn_id/rxn.flat_species | tr '+' '\n' | sed 's/[<=> ]//g; s/--//' | sort -u > reaction_intermediates/$rxn_id/to_species
 # create file with species id - inchikey pairs for the species of this reaction
 cat reaction_intermediates/$rxn_id/from_species  reaction_intermediates/$rxn_id/to_species | sed 's/\[.*//; s/-/_DASH_/g; s/^/^/; s/$/	/' | sort -u > reaction_intermediates/$rxn_id/species.txt
-grep -f reaction_intermediates/$rxn_id/species.txt species_id_inchikey.txt > reaction_intermediates/$rxn_id/species_id_inchikey.txt
+grep -f reaction_intermediates/$rxn_id/species.txt results/species_id_inchikey.txt > reaction_intermediates/$rxn_id/species_id_inchikey.txt
 done < generated/rxn_table.smiles.txt
 
 #in the end, we need to have reaction_intermediates/$rxn_id/  with rxn.smiles, from_species, to_species and species_id_inchikey.txt

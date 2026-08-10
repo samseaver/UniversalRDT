@@ -70,7 +70,7 @@ if [ -s "${fn2}.inchikey" ]
 then
 #now we need the name of the molecule metabolite
 #echo grep $(cat ${fn2}.inchikey) species_id_inchikey.txt
-species_id=$(grep $(cat ${fn2}.inchikey) ../../species_id_inchikey.txt | cut -f1 | sed 's/_DASH_/-/g')
+species_id=$(grep $(cat ${fn2}.inchikey) species_id_inchikey.txt | cut -f1 | sed 's/_DASH_/-/g')
 if [ $(echo "$species_id" | wc -c) -gt 6 ]
 then
 #grep $(cat ${fn2}.inchikey) ../../species_id_inchikey.txt
